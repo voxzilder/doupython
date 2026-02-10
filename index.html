@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PythonLingo World</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#0f172a;
+    color:white;
+}
+
+header{
+    background:#16a34a;
+    padding:15px;
+    text-align:center;
+    font-size:24px;
+    font-weight:bold;
+}
+
+.topbar{
+    display:flex;
+    justify-content:space-around;
+    background:#1e293b;
+    padding:10px;
+}
+
+.map{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(90px,1fr));
+    gap:15px;
+    padding:20px;
+}
+
+.unit{
+    background:#1e293b;
+    padding:15px;
+    border-radius:20px;
+    text-align:center;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.unit:hover{
+    transform:scale(1.05);
+    background:#22c55e;
+}
+
+.locked{
+    background:#334155;
+    opacity:0.5;
+    cursor:not-allowed;
+}
+
+.levelscreen{
+    display:none;
+    padding:20px;
+    text-align:center;
+}
+
+button{
+    padding:10px;
+    margin:10px;
+    border:none;
+    border-radius:15px;
+    background:#22c55e;
+    color:white;
+    cursor:pointer;
+}
+
+.progressbar{
+    height:15px;
+    background:#334155;
+    border-radius:20px;
+    overflow:hidden;
+    margin:15px 0;
+}
+
+.progress{
+    height:100%;
+    width:0%;
+    background:#22c55e;
+}
+
+.mascot{
+    font-size:60px;
+    animation:bounce 1s infinite;
+}
+
+@keyframes bounce{
+    0%,100%{transform:translateY(0);}
+    50%{transform:translateY(-10px);}
+}
+</style>
+</head>
+
+<body>
+
+<header>🐍 PythonLingo World</header>
+
+<div class="topbar">
+<div>⭐ XP: <span id="xp">0</span></div>
+<div>❤️ <span id="lives">5</span></div>
+</div>
+
+<div id="map" class="map"></div>
+
+<div id="levelscreen" class="levelscreen">
+<div class="mascot">🐍</div>
+<h2 id="leveltitle"></h2>
+<div class="progressbar">
+<div id="progress" class="progress"></div>
+</div>
+<div id="question"></div>
+<button onclick="backToMap()">Terug naar map</button>
+</div>
+
+<script>
+let xp=0;
+let lives=5;
+let unlockedUnit=1;
+let currentUnit=1;
+let currentLevel=1;
+
+const totalUnits=50;
+const levelsPerUnit=4;
+
+function updateStats(){
+document.getElementById("xp").innerText=xp;
+document.getElementById("lives").innerText=lives;
+}
+
+function createMap(){
+const map=document.getElementById("map");
+map.innerHTML="";
+
+for(let i=1;i<=totalUnits;i++){
+let div=document.createElement("div");
+div.className="unit";
+
+if(i>unlockedUnit){
+div.classList.add("locked");
+div.innerText="🔒 Unit "+i;
+}else{
+div.innerText="Unit "+i;
+div.onclick=()=>openUnit(i);
+}
+
+map.appendChild(div);
+}
+}
+
+function openUnit(unit){
+currentUnit=unit;
+currentLevel=1;
+startLevel();
+}
+
+function startLevel(){
+document.getElementById("map").style.display="none";
+document.getElementById("levelscreen").style.display="block";
+
+document.getElementById("leveltitle").innerText=
+"Unit "+currentUnit+" - Level "+currentLevel;
+
+updateProgress();
+generateQuestion();
+}
+
+function updateProgress(){
+let percent=(currentLevel-1)/levelsPerUnit*100;
+document.getElementById("progress").style.width=percent+"%";
+}
+
+function generateQuestion(){
+let q=document.getElementById("question");
+q.innerHTML="";
+
+if(currentLevel===4){
+q.innerHTML="<h3>Zeg: print hallo</h3>";
+let btn=document.createElement("button");
+btn.innerText="Start microfoon";
+btn.onclick=startSpeech;
+q.appendChild(btn);
+return;
+}
+
+q.innerHTML="<h3>Wat doet print()?</h3>";
+
+["Print tekst","Maakt lijst","Start loop"].forEach((ans,i)=>{
+let btn=document.createElement("button");
+btn.innerText=ans;
+btn.onclick=()=>checkAnswer(i===0);
+q.appendChild(btn);
+});
+}
+
+function checkAnswer(correct){
+if(correct){
+xp+=10;
+nextLevel();
+}else{
+lives--;
+if(lives<=0){
+alert("Game Over!");
+location.reload();
+}
+}
+updateStats();
+}
+
+function startSpeech(){
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recognition = new SpeechRecognition();
+recognition.lang="nl-NL";
+recognition.start();
+
+recognition.onresult=function(event){
+let speech=event.results[0][0].transcript.toLowerCase();
+if(speech.includes("print")){
+xp+=20;
+nextLevel();
+}else{
+lives--;
+}
+updateStats();
+}
+}
+
+function nextLevel(){
+currentLevel++;
+
+if(currentLevel>levelsPerUnit){
+unlockedUnit++;
+backToMap();
+}else{
+startLevel();
+}
+}
+
+function backToMap(){
+document.getElementById("map").style.display="grid";
+document.getElementById("levelscreen").style.display="none";
+createMap();
+}
+
+createMap();
+updateStats();
+</script>
+
+</body>
+</html>
+
+
